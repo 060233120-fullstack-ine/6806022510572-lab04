@@ -1,37 +1,16 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getItems } from "./api";
+import { AddForm } from "./components/AddForm";
 import { EquipmentList } from "./components/EquipmentList";
 import { listAvailable } from "./domain/borrowRules";
-import type { Equipment } from "./types";
 
 export default function App() {
-  const [items, setItems] = useState<Equipment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { data: items, isPending, isError, error } = useQuery({
+    queryKey: ["items"],
+    queryFn: getItems,
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError("");
-    getItems()
-      .then((data) => {
-        if (!cancelled) {
-          setItems(data);
-          setLoading(false);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "โหลดไม่สำเร็จ");
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (loading) {
+  if (isPending) {
     return (
       <main>
         <h1>ระบบยืม-คืนอุปกรณ์</h1>
@@ -40,11 +19,11 @@ export default function App() {
     );
   }
 
-  if (error !== "") {
+  if (isError) {
     return (
       <main>
         <h1>ระบบยืม-คืนอุปกรณ์</h1>
-        <p role="alert">{error}</p>
+        <p role="alert">{error instanceof Error ? error.message : "โหลดไม่สำเร็จ"}</p>
       </main>
     );
   }
@@ -54,6 +33,7 @@ export default function App() {
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+      <AddForm />
       <p>
         มีอุปกรณ์ {items.length} รายการ · ว่าง {available}
       </p>
